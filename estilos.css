@@ -135,3 +135,4 @@ footer { margin-top: 72px; padding: 30px 16px; text-align: center; background: v
 footer a { margin: 0 10px; }
 footer small { display: block; margin-top: 14px; color: #d9c8b4; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.creditos li { margin-bottom: 8px; overflow-wrap: anywhere; }
