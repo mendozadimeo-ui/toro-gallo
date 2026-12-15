@@ -29,3 +29,14 @@ function pintarEstado() {
 }
 pintarEstado();
 setInterval(pintarEstado, 60000);
+
+// Número de productos sobre el ícono del carrito
+function pintarContador(n) {
+  const globo = $("#contador");
+  globo.textContent = n;
+  globo.hidden = !n;
+}
+try {
+  const guardado = JSON.parse(localStorage.getItem("torogallo-pedido")) ?? [];
+  pintarContador(guardado.reduce((s, l) => s + l.cantidad, 0));
+} catch { pintarContador(0); }

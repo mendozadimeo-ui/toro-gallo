@@ -5,31 +5,53 @@ const crear = (tag, props = {}, ...hijos) => {
   return el;
 };
 
-/* ---------- Menú ---------- */
-for (const cat of MENU) {
+/* ---------- Catálogo (menú o market) ---------- */
+const catalogo = window.CATALOGO ?? MENU;
+const sinTildes = t => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+function fotoDe(nombre) {
+  const regla = (typeof FOTOS === "undefined" ? [] : FOTOS).find(([patron]) => patron.test(nombre));
+  const caja = crear("div", { className: "foto-plato" + (regla ? "" : " sin-foto") },
+    crear("img", { src: regla ? regla[1] : "logo.png", alt: "", loading: "lazy" }));
+  if (regla && !regla[2]?.propia) caja.append(crear("small", { textContent: "Imagen referencial" }));
+  return caja;
+}
+
+for (const cat of catalogo) {
   $("#categorias").append(crear("a", { href: "#" + cat.id, textContent: cat.nombre }));
-  const grupos = crear("div", { className: "grupos" });
+  const seccion = crear("section", { id: cat.id, className: "categoria" }, crear("h2", { textContent: cat.nombre }));
   for (const grupo of cat.grupos) {
+    const tarjetas = crear("div", { className: "tarjetas" });
     const bloque = crear("div", { className: "grupo" }, crear("h3", { textContent: grupo.titulo }));
     if (grupo.nota) bloque.append(crear("p", { className: "nota", textContent: grupo.nota }));
     for (const [nombre, precio, desc, opciones] of grupo.platos) {
       const desde = opciones?.some(o => o.tipo === "tamano") ? "desde " : "";
-      const boton = crear("button", { className: "agregar", type: "button", textContent: "+" });
+      const boton = crear("button", { className: "agregar", type: "button", textContent: "Agregar" });
       boton.setAttribute("aria-label", "Agregar " + nombre);
       boton.onclick = () => opciones ? abrirOpciones(nombre, precio, opciones) : agregar(nombre, precio, "");
-      const fila = crear("div", { className: "plato" },
-        crear("div", { className: "renglon" },
-          crear("span", { textContent: nombre }),
-          crear("span", { className: "puntosguia" }),
-          crear("span", { className: "precio", textContent: desde + dinero(precio) })),
+      const tarjeta = crear("article", { className: "plato" },
+        fotoDe(nombre),
+        crear("h4", { textContent: nombre }),
+        crear("p", { className: "desc", textContent: desc ?? "" }),
+        crear("p", { className: "precio", textContent: desde + dinero(precio) }),
         boton);
-      if (desc) fila.append(crear("p", { className: "desc", textContent: desc }));
-      bloque.append(fila);
+      tarjeta.dataset.busqueda = sinTildes(`${nombre} ${desc ?? ""} ${grupo.titulo} ${cat.nombre}`);
+      tarjetas.append(tarjeta);
     }
-    grupos.append(bloque);
+    bloque.append(tarjetas);
+    seccion.append(bloque);
   }
-  $("#menu").append(crear("section", { id: cat.id, className: "categoria" }, crear("h2", { textContent: cat.nombre }), grupos));
+  $("#menu").append(seccion);
 }
+$("#vacio").hidden = catalogo.length > 0;
+$("#buscador").hidden = $("#categorias").hidden = !catalogo.length;
+
+$("#buscar").addEventListener("input", e => {
+  const palabras = sinTildes(e.target.value).split(/\s+/).filter(Boolean);
+  document.querySelectorAll(".plato").forEach(t => t.hidden = !palabras.every(x => t.dataset.busqueda.includes(x)));
+  document.querySelectorAll(".grupo, .categoria").forEach(g => g.hidden = !g.querySelector(".plato:not([hidden])"));
+  $("#sin-resultados").hidden = !!document.querySelector(".plato:not([hidden])") || !catalogo.length;
+});
 
 // Marca la categoría que se está viendo
 const enlaces = [...$("#categorias").children];
@@ -46,7 +68,7 @@ const observador = new IntersectionObserver(entradas => {
 document.querySelectorAll(".categoria").forEach(s => observador.observe(s));
 
 // Las secciones se crean aquí, así que el salto a #bebidas y similares se hace después
-if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+if (location.hash && location.hash !== "#pedido") document.querySelector(location.hash)?.scrollIntoView();
 
 /* ---------- Ventana de opciones ---------- */
 let actual = null;
@@ -150,6 +172,7 @@ function pintarCarrito() {
     crear("span", { textContent: `Ver pedido (${unidades()})` }),
     crear("span", { textContent: dinero(total()) }));
   $("#total").textContent = dinero(total());
+  pintarContador(unidades());
   $("#lineas").replaceChildren(...pedido.map(l => {
     const menos = crear("button", { type: "button", textContent: "−" });
     const mas = crear("button", { type: "button", textContent: "+" });
@@ -166,7 +189,19 @@ function pintarCarrito() {
 }
 pintarCarrito();
 
-$("#barra").onclick = () => { pintarEstado(); $("#carrito").showModal(); };
+const verCarrito = () => {
+  if (!pedido.length) {
+    $("#aviso").textContent = "Tu pedido está vacío";
+    clearTimeout(relojAviso);
+    relojAviso = setTimeout(() => $("#aviso").textContent = "", 1800);
+    return;
+  }
+  pintarEstado();
+  $("#carrito").showModal();
+};
+$("#barra").onclick = verCarrito;
+$(".icono-carrito").addEventListener("click", e => { e.preventDefault(); verCarrito(); });
+if (location.hash === "#pedido" && pedido.length) verCarrito();
 document.querySelectorAll("[data-cerrar]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
 const formPedido = $("#form-pedido");
