@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Menú · Toro Gallo</title>
+  <meta name="description" content="Menú de Toro Gallo: arma tu pedido y envíalo por WhatsApp.">
+  <meta name="theme-color" content="#24211f">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body class="carta">
+  <header class="marca">
+    <a href="index.html" aria-label="Toro Gallo, inicio"><img src="logo.png" alt="" width="42" height="42"><span>Toro Gallo</span></a>
+  </header>
+  <h1 class="titulo">El menú</h1>
+  <nav id="categorias" class="categorias" aria-label="Categorías del menú"></nav>
+  <main>
+    <section id="menu" aria-label="Menú"></section>
+    <p class="nota centro">Precios en dólares, sujetos a cambios. El restaurante confirma disponibilidad y total.</p>
+  </main>
+
+  <button id="barra" class="barra" hidden></button>
+  <p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+
+  <dialog id="opciones" aria-labelledby="op-titulo">
+    <form id="form-opciones">
+      <div class="cabeza">
+        <h2 id="op-titulo"></h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+      </div>
+      <div id="op-cuerpo"></div>
+      <p id="op-error" class="error" role="alert"></p>
+      <button class="boton ancho" id="op-agregar"></button>
+    </form>
+  </dialog>
+
+  <dialog id="carrito" aria-labelledby="car-titulo">
+    <div class="cabeza">
+      <h2 id="car-titulo">Tu pedido</h2>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+    </div>
+    <ul id="lineas"></ul>
+    <p class="total"><span>Total estimado</span><strong id="total"></strong></p>
+    <form id="form-pedido">
+      <label>Tu nombre<input name="nombre" required autocomplete="name"></label>
+      <fieldset>
+        <legend>¿Cómo lo quieres?</legend>
+        <label class="opcion"><input type="radio" name="entrega" value="Delivery" checked> Delivery</label>
+        <label class="opcion"><input type="radio" name="entrega" value="Para retirar"> Paso a retirar</label>
+        <label class="opcion"><input type="radio" name="entrega" value="Para comer en el local"> Como en el local</label>
+      </fieldset>
+      <label id="campo-direccion">Dirección y punto de referencia<textarea name="direccion" rows="2" required autocomplete="street-address"></textarea></label>
+      <label>Notas (opcional)<textarea name="notas" rows="2" placeholder="Sin cebolla, con qué vas a pagar…"></textarea></label>
+      <p id="fuera" class="nota" hidden>Ahora estamos fuera de horario. Puedes enviar el pedido, pero se atenderá cuando abramos.</p>
+      <p class="nota">El costo del delivery y el pago se confirman por WhatsApp.</p>
+      <button class="boton verde ancho">Enviar pedido por WhatsApp</button>
+    </form>
+  </dialog>
+
+
+  <footer>
+    <a href="index.html">Inicio</a> <a href="menu.html">Menú</a> <a href="regalos.html">Gift cards</a>
+    <small>Toro Gallo Restaurant · Yaritagua · Desde 1979</small>
+  </footer>
+  <script src="menu.js"></script>
+  <script src="comun.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

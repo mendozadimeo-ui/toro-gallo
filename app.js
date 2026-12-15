@@ -1,0 +1,203 @@
+const dinero = n => n.toFixed(2).replace(".", ",") + "$";
+const crear = (tag, props = {}, ...hijos) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...hijos);
+  return el;
+};
+
+/* ---------- Menú ---------- */
+for (const cat of MENU) {
+  $("#categorias").append(crear("a", { href: "#" + cat.id, textContent: cat.nombre }));
+  const grupos = crear("div", { className: "grupos" });
+  for (const grupo of cat.grupos) {
+    const bloque = crear("div", { className: "grupo" }, crear("h3", { textContent: grupo.titulo }));
+    if (grupo.nota) bloque.append(crear("p", { className: "nota", textContent: grupo.nota }));
+    for (const [nombre, precio, desc, opciones] of grupo.platos) {
+      const desde = opciones?.some(o => o.tipo === "tamano") ? "desde " : "";
+      const boton = crear("button", { className: "agregar", type: "button", textContent: "+" });
+      boton.setAttribute("aria-label", "Agregar " + nombre);
+      boton.onclick = () => opciones ? abrirOpciones(nombre, precio, opciones) : agregar(nombre, precio, "");
+      const fila = crear("div", { className: "plato" },
+        crear("div", { className: "renglon" },
+          crear("span", { textContent: nombre }),
+          crear("span", { className: "puntosguia" }),
+          crear("span", { className: "precio", textContent: desde + dinero(precio) })),
+        boton);
+      if (desc) fila.append(crear("p", { className: "desc", textContent: desc }));
+      bloque.append(fila);
+    }
+    grupos.append(bloque);
+  }
+  $("#menu").append(crear("section", { id: cat.id, className: "categoria" }, crear("h2", { textContent: cat.nombre }), grupos));
+}
+
+// Marca la categoría que se está viendo
+const enlaces = [...$("#categorias").children];
+const observador = new IntersectionObserver(entradas => {
+  for (const e of entradas) {
+    if (!e.isIntersecting) continue;
+    for (const a of enlaces) {
+      const activa = a.hash === "#" + e.target.id;
+      a.classList.toggle("activa", activa);
+      if (activa) $("#categorias").scrollTo({ left: a.offsetLeft - 40 });
+    }
+  }
+}, { rootMargin: "-20% 0px -70% 0px" });
+document.querySelectorAll(".categoria").forEach(s => observador.observe(s));
+
+// Las secciones se crean aquí, así que el salto a #bebidas y similares se hace después
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+
+/* ---------- Ventana de opciones ---------- */
+let actual = null;
+
+function abrirOpciones(nombre, precio, opciones) {
+  actual = { nombre, precio, opciones };
+  $("#op-titulo").textContent = nombre;
+  $("#op-error").textContent = "";
+  $("#op-cuerpo").replaceChildren(...opciones.map((op, i) => {
+    const multiple = op.tipo === "sabores" || op.tipo === "contornos";
+    const grupo = crear("fieldset", {}, crear("legend", { textContent: op.titulo }));
+    op.valores.forEach((valor, j) => {
+      const esTamano = op.tipo === "tamano";
+      const texto = esTamano ? `${valor[0]} · ${dinero(valor[1])}` : valor;
+      const input = crear("input", {
+        type: multiple ? "checkbox" : "radio", name: "op" + i, value: j,
+        checked: !multiple && j === 0
+      });
+      grupo.append(crear("label", { className: "opcion" }, input, texto));
+    });
+    return grupo;
+  }));
+  actualizarOpciones();
+  $("#opciones").showModal();
+}
+
+function leerOpciones() {
+  let precio = actual.precio;
+  const detalle = [];
+  let falta = "";
+  actual.opciones.forEach((op, i) => {
+    const marcadas = [...document.querySelectorAll(`#op-cuerpo [name=op${i}]:checked`)].map(x => op.valores[x.value]);
+    if (op.tipo === "tamano") {
+      precio = marcadas[0][1];
+      detalle.push(marcadas[0][0]);
+    } else if (op.tipo === "sabores") {
+      precio += RECARGO_SABORES[marcadas.length];
+      if (marcadas.length) detalle.push("Extra: " + marcadas.join(" y "));
+    } else {
+      if (op.tipo === "contornos" && marcadas.length !== op.cantidad) falta = `Elige ${op.cantidad} contornos.`;
+      detalle.push(marcadas.join(op.tipo === "contornos" ? " y " : ""));
+    }
+  });
+  return { precio, detalle: detalle.join(" · "), falta };
+}
+
+function actualizarOpciones() {
+  // Al llegar al máximo, se desactivan las casillas restantes
+  actual.opciones.forEach((op, i) => {
+    const maximo = op.tipo === "contornos" ? op.cantidad : op.tipo === "sabores" ? RECARGO_SABORES.length - 1 : 0;
+    if (!maximo) return;
+    const casillas = [...document.querySelectorAll(`#op-cuerpo [name=op${i}]`)];
+    const lleno = casillas.filter(c => c.checked).length >= maximo;
+    casillas.forEach(c => c.disabled = lleno && !c.checked);
+  });
+  $("#op-agregar").textContent = "Agregar · " + dinero(leerOpciones().precio);
+}
+
+$("#op-cuerpo").addEventListener("change", () => { $("#op-error").textContent = ""; actualizarOpciones(); });
+$("#form-opciones").addEventListener("submit", e => {
+  e.preventDefault();
+  const { precio, detalle, falta } = leerOpciones();
+  if (falta) return void ($("#op-error").textContent = falta);
+  agregar(actual.nombre, precio, detalle);
+  $("#opciones").close();
+});
+
+/* ---------- Carrito ---------- */
+const CLAVE = "torogallo-pedido";
+let pedido = [];
+try {
+  const guardado = JSON.parse(localStorage.getItem(CLAVE));
+  if (Array.isArray(guardado)) pedido = guardado;
+} catch { /* sin almacenamiento, el pedido vive solo en esta visita */ }
+
+const total = () => pedido.reduce((s, l) => s + l.precio * l.cantidad, 0);
+const unidades = () => pedido.reduce((s, l) => s + l.cantidad, 0);
+
+let relojAviso;
+function agregar(nombre, precio, detalle) {
+  const igual = pedido.find(l => l.nombre === nombre && l.detalle === detalle);
+  if (igual) igual.cantidad++;
+  else pedido.push({ nombre, precio, detalle, cantidad: 1 });
+  pintarCarrito();
+  $("#aviso").textContent = "Agregado: " + nombre;
+  clearTimeout(relojAviso);
+  relojAviso = setTimeout(() => $("#aviso").textContent = "", 1800);
+}
+
+function cambiar(linea, delta) {
+  linea.cantidad += delta;
+  if (linea.cantidad < 1) pedido.splice(pedido.indexOf(linea), 1);
+  pintarCarrito();
+  if (!pedido.length) $("#carrito").close();
+}
+
+function pintarCarrito() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(pedido)); } catch { /* ver arriba */ }
+  $("#barra").hidden = !pedido.length;
+  $("#barra").replaceChildren(
+    crear("span", { textContent: `Ver pedido (${unidades()})` }),
+    crear("span", { textContent: dinero(total()) }));
+  $("#total").textContent = dinero(total());
+  $("#lineas").replaceChildren(...pedido.map(l => {
+    const menos = crear("button", { type: "button", textContent: "−" });
+    const mas = crear("button", { type: "button", textContent: "+" });
+    menos.setAttribute("aria-label", "Quitar uno de " + l.nombre);
+    mas.setAttribute("aria-label", "Sumar uno de " + l.nombre);
+    menos.onclick = () => cambiar(l, -1);
+    mas.onclick = () => cambiar(l, 1);
+    const nombre = crear("div", {}, crear("strong", { textContent: l.nombre }));
+    if (l.detalle) nombre.append(crear("small", { textContent: l.detalle }));
+    return crear("li", {}, nombre,
+      crear("span", { className: "precio", textContent: dinero(l.precio * l.cantidad) }),
+      crear("div", { className: "cantidad" }, menos, crear("span", { textContent: l.cantidad }), mas));
+  }));
+}
+pintarCarrito();
+
+$("#barra").onclick = () => { pintarEstado(); $("#carrito").showModal(); };
+document.querySelectorAll("[data-cerrar]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+const formPedido = $("#form-pedido");
+formPedido.addEventListener("change", () => {
+  const delivery = formPedido.elements.entrega.value === "Delivery";
+  $("#campo-direccion").hidden = !delivery;
+  formPedido.elements.direccion.required = delivery;
+});
+
+function mensajePedido() {
+  const d = Object.fromEntries(new FormData(formPedido));
+  const lineas = pedido.map(l =>
+    `• ${l.cantidad} x ${l.nombre}${l.detalle ? ` (${l.detalle})` : ""}: ${dinero(l.precio * l.cantidad)}`);
+  return [
+    "Hola Toro Gallo, quiero hacer este pedido:",
+    "",
+    ...lineas,
+    "",
+    `Total estimado: ${dinero(total())}`,
+    "",
+    `Nombre: ${d.nombre.trim()}`,
+    `Entrega: ${d.entrega}`,
+    d.entrega === "Delivery" ? `Dirección: ${d.direccion.trim()}` : null,
+    d.notas.trim() ? `Notas: ${d.notas.trim()}` : null
+  ].filter(x => x !== null).join("\n");
+}
+
+formPedido.addEventListener("submit", e => {
+  e.preventDefault();
+  if (!pedido.length) return;
+  // Se abre WhatsApp con el texto listo; el cliente es quien lo envía.
+  // El pedido no se borra, por si vuelve a la página a cambiar algo.
+  abrirWhatsApp(mensajePedido());
+});
