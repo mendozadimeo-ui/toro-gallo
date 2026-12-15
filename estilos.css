@@ -148,3 +148,11 @@ footer small { display: block; margin-top: 14px; color: #d9c8b4; }
 .ficha.binance svg { fill: #f0b90b; }
 .ficha.pagomovil { background: #0b4f9c; }
 .ficha.pagomovil svg { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Fichas de pago más compactas: las tres caben en una fila en el celular */
+.pagos { padding-top: 48px; }
+.pagos h2 { font-size: 1.4rem; margin-bottom: 14px; }
+.fichas { gap: 8px; flex-wrap: nowrap; }
+.ficha { width: 104px; height: 55px; border-radius: 11px; gap: 5px; font-size: .78rem; }
+.ficha.binance { font-size: .72rem; letter-spacing: .03em; }
+.ficha svg { width: 20px; height: 20px; }
+.pagos .nota { font-size: .85rem; }
