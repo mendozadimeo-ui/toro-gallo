@@ -2,6 +2,23 @@
   "hosting": {
     "site": "torogallo",
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/.*/**", "**/node_modules/**", "**/*.md"]
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/.*/**",
+      "**/node_modules/**",
+      "**/*.md"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(html|css|js)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
   }
 }
