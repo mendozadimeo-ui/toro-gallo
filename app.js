@@ -6,42 +6,51 @@ const crear = (tag, props = {}, ...hijos) => {
 };
 
 /* ---------- Catálogo (menú o market) ---------- */
-const catalogo = window.CATALOGO ?? MENU;
+(async () => {
 const sinTildes = t => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-function fotoDe(nombre) {
+function fotoDe(nombre, clave) {
   const regla = (typeof FOTOS === "undefined" ? [] : FOTOS).find(([patron]) => patron.test(nombre));
   const caja = crear("div", { className: "foto-plato" + (regla ? "" : " sin-foto") },
     crear("img", { src: regla ? regla[1] : "logo.png", alt: "", loading: "lazy" }));
-  caja.dataset.clave = claveDe(nombre);
+  caja.dataset.clave = clave;
   if (regla && !regla[2]?.propia) caja.append(crear("small", { textContent: "Imagen referencial" }));
   return caja;
 }
 
+// Primero se leen los cambios del administrador; si es el market, usa su propia lista
+const catalogo = window.CATALOGO ? menuConCambios({}, window.CATALOGO) : menuConCambios(await leerCambios());
+const disponibles = new Map(); // clave -> plato que hoy se puede pedir
+
 for (const cat of catalogo) {
-  $("#categorias").append(crear("a", { href: "#" + cat.id, textContent: cat.nombre }));
   const seccion = crear("section", { id: cat.id, className: "categoria" }, crear("h2", { textContent: cat.nombre }));
   for (const grupo of cat.grupos) {
     const tarjetas = crear("div", { className: "tarjetas" });
     const bloque = crear("div", { className: "grupo" }, crear("h3", { textContent: grupo.titulo }));
     if (grupo.nota) bloque.append(crear("p", { className: "nota", textContent: grupo.nota }));
-    for (const [nombre, precio, desc, opciones] of grupo.platos) {
+    for (const plato of grupo.platos) {
+      if (plato.oculto) continue;
+      const { clave, original, nombre, precio, desc, opciones, agotado } = plato;
+      if (!agotado) disponibles.set(clave, plato);
       const desde = opciones?.some(o => o.tipo === "tamano") ? "desde " : "";
-      const boton = crear("button", { className: "agregar", type: "button", textContent: "Agregar" });
-      boton.setAttribute("aria-label", "Agregar " + nombre);
-      boton.onclick = () => opciones ? abrirOpciones(nombre, precio, opciones) : agregar(nombre, precio, "");
-      const tarjeta = crear("article", { className: "plato" },
-        fotoDe(nombre),
+      const boton = crear("button", { className: "agregar", type: "button", textContent: agotado ? "Agotado" : "Agregar", disabled: agotado });
+      boton.setAttribute("aria-label", (agotado ? "Agotado: " : "Agregar ") + nombre);
+      boton.onclick = () => opciones ? abrirOpciones(plato) : agregar(plato, precio, "");
+      const tarjeta = crear("article", { className: "plato" + (agotado ? " agotado" : "") },
+        fotoDe(original, clave),
         crear("h4", { textContent: nombre }),
-        crear("p", { className: "desc", textContent: desc ?? "" }),
+        crear("p", { className: "desc", textContent: desc }),
         crear("p", { className: "precio", textContent: desde + dinero(precio) }),
         boton);
-      tarjeta.dataset.busqueda = sinTildes(`${nombre} ${desc ?? ""} ${grupo.titulo} ${cat.nombre}`);
+      tarjeta.dataset.busqueda = sinTildes(`${nombre} ${desc} ${grupo.titulo} ${cat.nombre}`);
       tarjetas.append(tarjeta);
     }
+    if (!tarjetas.children.length) continue;
     bloque.append(tarjetas);
     seccion.append(bloque);
   }
+  if (!seccion.querySelector(".plato")) continue;
+  $("#categorias").append(crear("a", { href: "#" + cat.id, textContent: cat.nombre }));
   $("#menu").append(seccion);
 }
 $("#vacio").hidden = catalogo.length > 0;
@@ -74,8 +83,9 @@ if (location.hash && location.hash !== "#pedido") document.querySelector(locatio
 /* ---------- Ventana de opciones ---------- */
 let actual = null;
 
-function abrirOpciones(nombre, precio, opciones) {
-  actual = { nombre, precio, opciones };
+function abrirOpciones(plato) {
+  const { nombre, precio, opciones } = plato;
+  actual = { plato, nombre, precio, opciones };
   $("#op-titulo").textContent = nombre;
   $("#op-error").textContent = "";
   $("#op-cuerpo").replaceChildren(...opciones.map((op, i) => {
@@ -133,7 +143,7 @@ $("#form-opciones").addEventListener("submit", e => {
   e.preventDefault();
   const { precio, detalle, falta } = leerOpciones();
   if (falta) return void ($("#op-error").textContent = falta);
-  agregar(actual.nombre, precio, detalle);
+  agregar(actual.plato, precio, detalle);
   $("#opciones").close();
 });
 
@@ -145,14 +155,25 @@ try {
   if (Array.isArray(guardado)) pedido = guardado;
 } catch { /* sin almacenamiento, el pedido vive solo en esta visita */ }
 
+// Un pedido guardado de otro día no puede traer precios viejos ni platos agotados
+const anterior = pedido.length;
+if (!window.CATALOGO) pedido = pedido.filter(l => {
+  const plato = disponibles.get(l.clave);
+  return plato && l.firma === firma(plato);
+});
+if (pedido.length < anterior) $("#aviso").textContent = "El menú cambió: revisa tu pedido";
+
 const total = () => pedido.reduce((s, l) => s + l.precio * l.cantidad, 0);
 const unidades = () => pedido.reduce((s, l) => s + l.cantidad, 0);
 
 let relojAviso;
-function agregar(nombre, precio, detalle) {
+// Cambia si cambia el nombre o el precio del plato
+const firma = p => JSON.stringify([p.nombre, p.precio, p.tamanos ?? null]);
+function agregar(plato, precio, detalle) {
+  const { nombre, clave } = plato;
   const igual = pedido.find(l => l.nombre === nombre && l.detalle === detalle);
   if (igual) igual.cantidad++;
-  else pedido.push({ nombre, precio, detalle, cantidad: 1 });
+  else pedido.push({ clave, firma: firma(plato), nombre, precio, detalle, cantidad: 1 });
   pintarCarrito();
   $("#aviso").textContent = "Agregado: " + nombre;
   clearTimeout(relojAviso);
@@ -239,3 +260,4 @@ formPedido.addEventListener("submit", e => {
 });
 
 cargarFotosReales();
+})();

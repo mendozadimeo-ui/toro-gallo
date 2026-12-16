@@ -42,7 +42,6 @@ try {
 } catch { pintarContador(0); }
 
 /* Fotos reales subidas desde admin.html (se guardan en la nube; si no hay, se usa la imagen referencial) */
-const claveDe = nombre => nombre.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 async function cargarFotosReales() {
   const base = "https://firestore.googleapis.com/v1/projects/ingles-9abaa/databases/(default)/documents/torogallo_fotos";
   try {

@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex">
   <title>Administrar fotos · Toro Gallo</title>
   <link rel="icon" href="logo.png">
-  <link rel="stylesheet" href="estilos.css">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="estilos.css?v=202612152309">
+  <link rel="stylesheet" href="admin.css?v=202612152309">
 </head>
 <body class="admin">
   <header class="admin-barra">
@@ -30,10 +30,11 @@
         <button id="p-registro">Registro</button>
         <button id="salir" class="salir">Salir</button>
       </div>
-      <p class="nota">Toca <b>Cambiar foto</b> en un plato: puedes tomarla con la cámara o elegirla de tu galería. Se publica al instante, en todos los teléfonos.</p>
+      <p class="nota">Cambia fotos, precios y nombres, o marca un plato como agotado. Se publica al instante, en todos los teléfonos.</p>
       <div id="estado-subida" class="aviso-admin" role="status" hidden></div>
 
       <div id="vista-fotos">
+        <button id="nuevo" class="boton ancho">+ Agregar plato</button>
         <input id="buscar" type="search" placeholder="Buscar plato…" autocomplete="off">
         <div id="lista"></div>
       </div>
@@ -43,9 +44,28 @@
     </section>
   </main>
 
+  <dialog id="editor" aria-labelledby="ed-titulo">
+    <form id="form-editor">
+      <h2 id="ed-titulo"></h2>
+      <label id="ed-campo-seccion">Sección<select name="seccion"></select></label>
+      <label>Nombre<input name="nombre" maxlength="60" required></label>
+      <label id="ed-campo-precio">Precio en $<input name="precio" inputmode="decimal" required></label>
+      <div id="ed-campo-tamanos" class="tamanos">
+        <label>Pequeña $<input name="t0" inputmode="decimal"></label>
+        <label>Mediana $<input name="t1" inputmode="decimal"></label>
+        <label>Grande $<input name="t2" inputmode="decimal"></label>
+      </div>
+      <label>Descripción<textarea name="desc" rows="3" maxlength="350"></textarea></label>
+      <label class="casilla"><input type="checkbox" name="oculto"> Ocultar del menú (se puede volver a mostrar)</label>
+      <p id="ed-error" class="error" role="alert"></p>
+      <div class="ed-botones"><button type="button" id="ed-cancelar">Cancelar</button><button class="guardar">Guardar</button></div>
+    </form>
+  </dialog>
+
   <input id="archivo" type="file" accept="image/*" hidden>
-  <script src="menu.js?v=202612151754"></script>
-  <script src="fotos.js?v=202612151754"></script>
-  <script type="module" src="admin.js"></script>
+  <script src="menu.js?v=202612152309"></script>
+  <script src="platos.js?v=202612152309"></script>
+  <script src="fotos.js?v=202612152309"></script>
+  <script type="module" src="admin.js?v=202612152309"></script>
 </body>
 </html>

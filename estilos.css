@@ -156,3 +156,7 @@ footer small { display: block; margin-top: 14px; color: #d9c8b4; }
 .ficha.binance { font-size: .72rem; letter-spacing: .03em; }
 .ficha svg { width: 20px; height: 20px; }
 .pagos .nota { font-size: .85rem; }
+
+/* Plato agotado */
+.plato.agotado { opacity: .55; }
+.plato.agotado .agregar { background: #9a8f83; border-color: #9a8f83; color: #fff; cursor: default; }

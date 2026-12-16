@@ -26,3 +26,17 @@
 .registro { list-style: none; margin: 0; padding: 0; }
 .registro li { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: .9rem; }
 .registro small { display: block; color: #777; }
+.fila .precio { display: block; font-weight: 800; color: #c4301c; font-size: .9rem; }
+.fila.apagada img { filter: grayscale(1); opacity: .6; }
+#nuevo { margin: 0 0 8px; }
+#editor { width: min(440px, 92vw); border: 0; border-radius: 16px; padding: 18px; }
+#editor::backdrop { background: rgba(46,32,25,.6); }
+#editor label { display: block; font-weight: 800; font-size: .85rem; margin-bottom: 10px; }
+#editor input, #editor textarea, #editor select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 2px solid #e6d5b8; border-radius: 9px; font-family: inherit; font-size: 16px; }
+#editor .casilla { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+#editor .casilla input { display: inline; width: auto; margin: 0; }
+#editor [hidden] { display: none; }
+.tamanos { display: flex; gap: 8px; }
+.ed-botones { display: flex; gap: 8px; }
+.ed-botones button { flex: 1; padding: 12px; border-radius: 10px; border: 0; background: #eee; font-family: inherit; font-weight: 800; font-size: 1rem; }
+.ed-botones .guardar { background: #c4301c; color: #fff; }
