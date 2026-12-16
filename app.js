@@ -13,6 +13,7 @@ function fotoDe(nombre) {
   const regla = (typeof FOTOS === "undefined" ? [] : FOTOS).find(([patron]) => patron.test(nombre));
   const caja = crear("div", { className: "foto-plato" + (regla ? "" : " sin-foto") },
     crear("img", { src: regla ? regla[1] : "logo.png", alt: "", loading: "lazy" }));
+  caja.dataset.clave = claveDe(nombre);
   if (regla && !regla[2]?.propia) caja.append(crear("small", { textContent: "Imagen referencial" }));
   return caja;
 }
@@ -236,3 +237,5 @@ formPedido.addEventListener("submit", e => {
   // El pedido no se borra, por si vuelve a la página a cambiar algo.
   abrirWhatsApp(mensajePedido());
 });
+
+cargarFotosReales();

@@ -40,3 +40,24 @@ try {
   const guardado = JSON.parse(localStorage.getItem("torogallo-pedido")) ?? [];
   pintarContador(guardado.reduce((s, l) => s + l.cantidad, 0));
 } catch { pintarContador(0); }
+
+/* Fotos reales subidas desde admin.html (se guardan en la nube; si no hay, se usa la imagen referencial) */
+const claveDe = nombre => nombre.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+async function cargarFotosReales() {
+  const base = "https://firestore.googleapis.com/v1/projects/ingles-9abaa/databases/(default)/documents/torogallo_fotos";
+  try {
+    const lista = await (await fetch(base + "?pageSize=300&mask.fieldPaths=nombre")).json();
+    for (const d of lista.documents ?? []) {
+      const k = d.name.split("/").pop();
+      const caja = document.querySelector(`.foto-plato[data-clave="${k}"]`);
+      if (!caja) continue;
+      fetch(`${base}/${k}?mask.fieldPaths=img`).then(r => r.json()).then(doc => {
+        const img = doc.fields?.img?.stringValue;
+        if (!img) return;
+        caja.querySelector("img").src = img;
+        caja.classList.remove("sin-foto");
+        caja.querySelector("small")?.remove();
+      }).catch(() => {});
+    }
+  } catch { /* sin conexión a la nube: se quedan las imágenes referenciales */ }
+}

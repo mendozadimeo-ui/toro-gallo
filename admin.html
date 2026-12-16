@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administrar fotos · Toro Gallo</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+  <header class="admin-barra">
+    <a href="index.html" class="admin-volver">← Ver la página</a>
+    <strong>Fotos de Toro Gallo</strong>
+    <span id="quien"></span>
+  </header>
+
+  <main>
+    <section id="entrada" class="admin-caja" hidden>
+      <h1>Administrar fotos</h1>
+      <p>Entra con la cuenta de Google autorizada para cambiar las fotos del menú y ver el registro de cambios.</p>
+      <button id="entrar" class="boton ancho">Entrar con Google</button>
+      <p id="error" class="nota" role="alert"></p>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="admin-pestanas">
+        <button id="p-fotos" class="activa">Fotos</button>
+        <button id="p-registro">Registro</button>
+        <button id="salir" class="salir">Salir</button>
+      </div>
+      <p class="nota">Toca <b>Cambiar foto</b> en un plato: puedes tomarla con la cámara o elegirla de tu galería. Se publica al instante, en todos los teléfonos.</p>
+      <div id="estado-subida" class="aviso-admin" role="status" hidden></div>
+
+      <div id="vista-fotos">
+        <input id="buscar" type="search" placeholder="Buscar plato…" autocomplete="off">
+        <div id="lista"></div>
+      </div>
+      <div id="vista-registro" hidden>
+        <ul id="registro" class="registro"></ul>
+      </div>
+    </section>
+  </main>
+
+  <input id="archivo" type="file" accept="image/*" hidden>
+  <script src="menu.js?v=202612151754"></script>
+  <script src="fotos.js?v=202612151754"></script>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
